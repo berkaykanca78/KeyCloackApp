@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Basket.API.Domain.Aggregates;
 using Basket.API.Domain.Repositories;
-using Basket.API.Domain.ValueObjects;
+using Basket.API.Infrastructure.Persistence.Dtos;
 using StackExchange.Redis;
 
 namespace Basket.API.Infrastructure.Persistence;
@@ -40,7 +40,7 @@ public class BasketRedisRepository : IBasketRepository
         foreach (var i in dto.Items ?? [])
             basket.AddItem(i.ProductId, i.ProductName ?? i.ProductId, i.Quantity, i.InventoryItemId, i.UnitPrice, i.Currency);
         if (dto.CreatedAt.HasValue || dto.UpdatedAt.HasValue)
-            SetAuditFields(basket, dto.CreatedAt ?? basket.CreatedAt, dto.UpdatedAt ?? basket.UpdatedAt);
+            CustomerBasketAuditHelper.SetAuditFields(basket, dto.CreatedAt ?? basket.CreatedAt, dto.UpdatedAt ?? basket.UpdatedAt);
         return basket;
     }
 
@@ -72,30 +72,5 @@ public class BasketRedisRepository : IBasketRepository
         var db = _redis.GetDatabase();
         var key = KeyPrefix + buyerId;
         return await db.KeyDeleteAsync(key);
-    }
-
-    private static void SetAuditFields(CustomerBasket basket, DateTime createdAt, DateTime updatedAt)
-    {
-        var t = basket.GetType();
-        t.GetProperty(nameof(CustomerBasket.CreatedAt))?.SetValue(basket, createdAt);
-        t.GetProperty(nameof(CustomerBasket.UpdatedAt))?.SetValue(basket, updatedAt);
-    }
-
-    private class RedisBasketDto
-    {
-        public string BuyerId { get; set; } = string.Empty;
-        public DateTime? CreatedAt { get; set; }
-        public DateTime? UpdatedAt { get; set; }
-        public List<RedisBasketItemDto>? Items { get; set; }
-    }
-
-    private class RedisBasketItemDto
-    {
-        public string ProductId { get; set; } = string.Empty;
-        public string? ProductName { get; set; }
-        public string? InventoryItemId { get; set; }
-        public int Quantity { get; set; }
-        public decimal? UnitPrice { get; set; }
-        public string? Currency { get; set; }
     }
 }
