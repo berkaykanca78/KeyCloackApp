@@ -39,6 +39,8 @@ public class BasketRedisRepository : IBasketRepository
         var basket = CustomerBasket.Create(dto.BuyerId);
         foreach (var i in dto.Items ?? [])
             basket.AddItem(i.ProductId, i.ProductName ?? i.ProductId, i.Quantity, i.InventoryItemId, i.UnitPrice, i.Currency);
+        if (dto.CreatedAt.HasValue || dto.UpdatedAt.HasValue)
+            SetAuditFields(basket, dto.CreatedAt ?? basket.CreatedAt, dto.UpdatedAt ?? basket.UpdatedAt);
         return basket;
     }
 
@@ -47,6 +49,8 @@ public class BasketRedisRepository : IBasketRepository
         var dto = new RedisBasketDto
         {
             BuyerId = basket.BuyerId,
+            CreatedAt = basket.CreatedAt,
+            UpdatedAt = basket.UpdatedAt,
             Items = basket.Items.Select(i => new RedisBasketItemDto
             {
                 ProductId = i.ProductId,
@@ -70,9 +74,18 @@ public class BasketRedisRepository : IBasketRepository
         return await db.KeyDeleteAsync(key);
     }
 
+    private static void SetAuditFields(CustomerBasket basket, DateTime createdAt, DateTime updatedAt)
+    {
+        var t = basket.GetType();
+        t.GetProperty(nameof(CustomerBasket.CreatedAt))?.SetValue(basket, createdAt);
+        t.GetProperty(nameof(CustomerBasket.UpdatedAt))?.SetValue(basket, updatedAt);
+    }
+
     private class RedisBasketDto
     {
         public string BuyerId { get; set; } = string.Empty;
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
         public List<RedisBasketItemDto>? Items { get; set; }
     }
 

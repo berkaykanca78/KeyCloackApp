@@ -1,27 +1,23 @@
 using Microsoft.EntityFrameworkCore;
 using Ordering.API.Domain.Aggregates;
 using Ordering.API.Domain.Repositories;
+using Shared.EntityFrameworkCore.Repositories;
 
 namespace Ordering.API.Infrastructure.Persistence;
 
-public class OrderRepository : IOrderRepository
+public class OrderRepository : GenericRepository<Order, OrderDbContext>, IOrderRepository
 {
-    private readonly OrderDbContext _db;
+    public OrderRepository(OrderDbContext context) : base(context) { }
 
-    public OrderRepository(OrderDbContext db) => _db = db;
+    public override Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        => Set.Include(o => o.Customer).FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 
-    public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        => _db.Orders.Include(o => o.Customer).FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
-
-    public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken cancellationToken = default)
-        => await _db.Orders.Include(o => o.Customer).OrderByDescending(o => o.CreatedAt).ToListAsync(cancellationToken);
+    public override async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken cancellationToken = default)
+        => await Set.Include(o => o.Customer).OrderByDescending(o => o.CreatedAt).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Order>> GetByCreatedByAsync(string createdBy, CancellationToken cancellationToken = default)
-        => await _db.Orders.Include(o => o.Customer)
+        => await Set.Include(o => o.Customer)
             .Where(o => o.CreatedBy == createdBy)
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(cancellationToken);
-
-    public void Add(Order order) => _db.Orders.Add(order);
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => _db.SaveChangesAsync(cancellationToken);
 }

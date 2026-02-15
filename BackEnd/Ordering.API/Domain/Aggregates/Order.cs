@@ -15,6 +15,8 @@ public class Order
     public decimal UnitPrice { get; private set; }
     public string CreatedBy { get; private set; } = string.Empty;
     public DateTime CreatedAt { get; private set; }
+    public DateTime? UpdatedAt { get; private set; }
+    public string? UpdatedBy { get; private set; }
 
     public Customer? Customer { get; private set; }
 

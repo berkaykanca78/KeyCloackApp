@@ -8,6 +8,8 @@ namespace Basket.API.Domain.Aggregates;
 public class CustomerBasket
 {
     public string BuyerId { get; private set; } = string.Empty;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
     private readonly List<BasketItem> _items = new();
     public IReadOnlyList<BasketItem> Items => _items.AsReadOnly();
 
@@ -17,12 +19,14 @@ public class CustomerBasket
     {
         if (string.IsNullOrWhiteSpace(buyerId))
             throw new ArgumentException("BuyerId gerekli.", nameof(buyerId));
-        return new CustomerBasket { BuyerId = buyerId };
+        var now = DateTime.UtcNow;
+        return new CustomerBasket { BuyerId = buyerId, CreatedAt = now, UpdatedAt = now };
     }
 
     public void AddItem(string productId, string productName, int quantity,
         string? inventoryItemId = null, decimal? unitPrice = null, string? currency = null)
     {
+        Touch();
         var existing = _items.FirstOrDefault(i => i.ProductId == productId);
         if (existing != null)
             existing.AddQuantity(quantity);
@@ -34,6 +38,7 @@ public class CustomerBasket
     {
         var item = _items.FirstOrDefault(i => i.ProductId == productId);
         if (item == null) return false;
+        Touch();
         if (quantity <= 0)
         {
             _items.Remove(item);
@@ -47,12 +52,16 @@ public class CustomerBasket
     {
         var item = _items.FirstOrDefault(i => i.ProductId == productId);
         if (item == null) return false;
+        Touch();
         _items.Remove(item);
         return true;
     }
 
     public void Clear()
     {
+        Touch();
         _items.Clear();
     }
+
+    private void Touch() => UpdatedAt = DateTime.UtcNow;
 }

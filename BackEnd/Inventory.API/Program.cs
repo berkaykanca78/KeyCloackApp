@@ -18,8 +18,13 @@ using Inventory.API.Domain.Repositories;
 using Inventory.API.Infrastructure.Messaging.Consumers;
 using Inventory.API.Infrastructure.Persistence;
 using Inventory.API.Infrastructure.S3;
+using Inventory.API.Infrastructure.Services;
+using Shared.Kernel.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
 {

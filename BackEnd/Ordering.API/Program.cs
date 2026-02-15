@@ -14,8 +14,12 @@ using Ordering.API.Infrastructure.Outbox;
 using Ordering.API.Infrastructure.Persistence;
 using Ordering.API.Infrastructure.Serialization;
 using Ordering.API.Infrastructure.Services;
+using Shared.Kernel.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

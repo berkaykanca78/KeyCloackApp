@@ -16,6 +16,9 @@ public class Customer
     public int? DistrictId { get; private set; }
     public string? CardLast4 { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public string? CreatedBy { get; private set; }
+    public DateTime? UpdatedAt { get; private set; }
+    public string? UpdatedBy { get; private set; }
 
     private Customer() { }
 
