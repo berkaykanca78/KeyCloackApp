@@ -10,7 +10,11 @@ public class WarehouseRepository : GenericRepository<Warehouse, InventoryDbConte
     public WarehouseRepository(InventoryDbContext context) : base(context) { }
 
     public override async Task<IReadOnlyList<Warehouse>> GetAllAsync(CancellationToken cancellationToken = default)
-        => await Set.OrderBy(w => w.Name.Value).ToListAsync(cancellationToken);
+    {
+        // EF Core cannot translate OrderBy on value object (Name.Value); order in memory.
+        var list = await Set.ToListAsync(cancellationToken);
+        return list.OrderBy(w => w.Name.Value).ToList();
+    }
 
     public async Task<bool> UpdateImageKeyAsync(Guid id, string imageKey, CancellationToken cancellationToken = default)
     {

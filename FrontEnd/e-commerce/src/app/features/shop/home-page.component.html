@@ -33,7 +33,9 @@
                 Sepete ekle
               </button>
             } @else {
-              <a routerLink="/login" class="btn-add-basket btn-add-basket--login" (click)="$event.stopPropagation()">Giriş yapıp sepete ekle</a>
+              <button type="button" class="btn-add-basket btn-add-basket--login" (click)="goToLoginAndAddToBasket(item, $event)">
+              Giriş yapıp sepete ekle
+            </button>
             }
           }
         </li>

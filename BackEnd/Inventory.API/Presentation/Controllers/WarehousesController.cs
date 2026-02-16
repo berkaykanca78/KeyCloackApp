@@ -21,20 +21,22 @@ public class WarehousesController : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpGet]
-    public async Task<ActionResult<ResultDto<IEnumerable<Warehouse>>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<IEnumerable<WarehouseDto>>>> GetAll(CancellationToken cancellationToken)
     {
         var list = await _warehouseService.GetAllAsync(cancellationToken);
-        return Ok(ResultDto<IEnumerable<Warehouse>>.Success(list));
+        var dtos = list.Select(w => new WarehouseDto(w.Id, w.Name.Value, w.Code));
+        return Ok(ResultDto<IEnumerable<WarehouseDto>>.Success(dtos));
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<ActionResult<ResultDto<Warehouse>>> Create([FromBody] CreateWarehouseRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<WarehouseDto>>> Create([FromBody] CreateWarehouseRequest request, CancellationToken cancellationToken)
     {
         var warehouse = await _warehouseService.CreateAsync(request, cancellationToken);
         if (warehouse == null)
-            return BadRequest(ResultDto<Warehouse>.Failure("Depo adı geçersiz veya eklenemedi."));
-        return Ok(ResultDto<Warehouse>.Success(warehouse, "Depo eklendi."));
+            return BadRequest(ResultDto<WarehouseDto>.Failure("Depo adı geçersiz veya eklenemedi."));
+        var dto = new WarehouseDto(warehouse.Id, warehouse.Name.Value, warehouse.Code);
+        return Ok(ResultDto<WarehouseDto>.Success(dto, "Depo eklendi."));
     }
 
     [Authorize(Roles = "Admin")]

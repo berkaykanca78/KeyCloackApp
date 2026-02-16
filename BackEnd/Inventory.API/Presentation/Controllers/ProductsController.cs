@@ -20,22 +20,24 @@ public class ProductsController : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpGet]
-    public async Task<ActionResult<ResultDto<IEnumerable<Product>>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<IEnumerable<ProductDto>>>> GetAll(CancellationToken cancellationToken)
     {
         var list = await _productService.GetAllAsync(cancellationToken);
-        return Ok(ResultDto<IEnumerable<Product>>.Success(list));
+        var dtos = list.Select(p => new ProductDto(p.Id, p.Name.Value, p.ImageKey, p.UnitPrice, p.Currency));
+        return Ok(ResultDto<IEnumerable<ProductDto>>.Success(dtos));
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<ActionResult<ResultDto<Product>>> Create([FromBody] CreateProductRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<ProductDto>>> Create([FromBody] CreateProductRequest request, CancellationToken cancellationToken)
     {
         var (product, error) = await _productService.CreateAsync(request, cancellationToken);
         if (error != null)
-            return BadRequest(ResultDto<Product>.Failure(error));
+            return BadRequest(ResultDto<ProductDto>.Failure(error));
         if (product == null)
-            return BadRequest(ResultDto<Product>.Failure("Ürün eklenemedi."));
-        return Ok(ResultDto<Product>.Success(product, "Ürün eklendi."));
+            return BadRequest(ResultDto<ProductDto>.Failure("Ürün eklenemedi."));
+        var dto = new ProductDto(product.Id, product.Name.Value, product.ImageKey, product.UnitPrice, product.Currency);
+        return Ok(ResultDto<ProductDto>.Success(dto, "Ürün eklendi."));
     }
 
     /// <summary>Ürün için dönemsel indirim tanımlar.</summary>

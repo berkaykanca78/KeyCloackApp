@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Inventory.API.Application.DTOs;
+using Inventory.API.Application.Mapping;
 using Inventory.API.Application.Ports;
 using Inventory.API.Application.Results;
-using Inventory.API.Domain.Aggregates;
 using Shared.Api;
 
 namespace Inventory.API.Presentation.Controllers;
@@ -28,20 +28,21 @@ public class InventoryController : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpGet]
-    public async Task<ActionResult<ResultDto<IEnumerable<InventoryItem>>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<IEnumerable<InventoryItemDto>>>> GetAll(CancellationToken cancellationToken)
     {
         var list = await _inventoryService.GetAllAsync(cancellationToken);
-        return Ok(ResultDto<IEnumerable<InventoryItem>>.Success(list));
+        var dtos = list.Select(InventoryItemMapper.ToDto);
+        return Ok(ResultDto<IEnumerable<InventoryItemDto>>.Success(dtos));
     }
 
     [Authorize(Roles = "Admin,User")]
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ResultDto<InventoryItem>>> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<InventoryItemDto>>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var item = await _inventoryService.GetByIdAsync(id, cancellationToken);
         if (item == null)
-            return NotFound(ResultDto<InventoryItem>.Failure("Ürün bulunamadı."));
-        return Ok(ResultDto<InventoryItem>.Success(item));
+            return NotFound(ResultDto<InventoryItemDto>.Failure("Ürün bulunamadı."));
+        return Ok(ResultDto<InventoryItemDto>.Success(InventoryItemMapper.ToDto(item)));
     }
 
     [HttpGet("availability")]
@@ -64,22 +65,22 @@ public class InventoryController : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<ResultDto<InventoryItem>>> UpdateQuantity(Guid id, [FromBody] UpdateQuantityRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<InventoryItemDto>>> UpdateQuantity(Guid id, [FromBody] UpdateQuantityRequest request, CancellationToken cancellationToken)
     {
         var item = await _inventoryService.UpdateQuantityAsync(id, request.Quantity, cancellationToken);
         if (item == null)
-            return NotFound(ResultDto<InventoryItem>.Failure("Ürün bulunamadı."));
-        return Ok(ResultDto<InventoryItem>.Success(item, "Stok güncellendi."));
+            return NotFound(ResultDto<InventoryItemDto>.Failure("Ürün bulunamadı."));
+        return Ok(ResultDto<InventoryItemDto>.Success(InventoryItemMapper.ToDto(item), "Stok güncellendi."));
     }
 
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<ActionResult<ResultDto<InventoryItem>>> Create([FromBody] CreateInventoryRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ResultDto<InventoryItemDto>>> Create([FromBody] CreateInventoryRequest request, CancellationToken cancellationToken)
     {
         var item = await _inventoryService.CreateAsync(request.ProductId, request.WarehouseId, request.Quantity, cancellationToken);
         if (item == null)
-            return BadRequest(ResultDto<InventoryItem>.Failure("Ürün veya depo bulunamadı. Geçerli ProductId ve WarehouseId kullanın."));
-        return Ok(ResultDto<InventoryItem>.Success(item, "Stok kalemi eklendi."));
+            return BadRequest(ResultDto<InventoryItemDto>.Failure("Ürün veya depo bulunamadı. Geçerli ProductId ve WarehouseId kullanın."));
+        return Ok(ResultDto<InventoryItemDto>.Success(InventoryItemMapper.ToDto(item), "Stok kalemi eklendi."));
     }
 
     [Authorize(Roles = "Admin")]

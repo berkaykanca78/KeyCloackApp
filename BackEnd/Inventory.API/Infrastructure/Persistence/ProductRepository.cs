@@ -10,7 +10,11 @@ public class ProductRepository : GenericRepository<Product, InventoryDbContext>,
     public ProductRepository(InventoryDbContext context) : base(context) { }
 
     public override async Task<IReadOnlyList<Product>> GetAllAsync(CancellationToken cancellationToken = default)
-        => await Set.OrderBy(p => p.Name.Value).ToListAsync(cancellationToken);
+    {
+        // EF Core cannot translate OrderBy(p => p.Name.Value) on value object; load then sort in memory.
+        var list = await Set.AsNoTracking().ToListAsync(cancellationToken);
+        return list.OrderBy(p => p.Name.Value, StringComparer.Ordinal).ToList();
+    }
 
     public async Task<bool> UpdateImageKeyAsync(Guid productId, string imageKey, CancellationToken cancellationToken = default)
     {
